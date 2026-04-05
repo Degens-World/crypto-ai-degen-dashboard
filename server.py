@@ -495,7 +495,7 @@ def _gather_context(context_cmd: str) -> str:
             timeout=30,
             stdin=subprocess.DEVNULL,
         )
-        return result.stdout.strip()
+        return (result.stdout or "").strip()
     except Exception as exc:
         return f"[context error: {exc}]"
 
