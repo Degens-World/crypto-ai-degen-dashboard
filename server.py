@@ -95,8 +95,14 @@ def _log(heartbeat_id: str, context: str, prompt_sent: str, result: str):
 
 
 def _read_text_file(path_str: str) -> str:
+    path = pathlib.Path(path_str)
+    for encoding in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
+        try:
+            return path.read_text(encoding=encoding)
+        except Exception:
+            continue
     try:
-        return pathlib.Path(path_str).read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8", errors="replace")
     except Exception:
         return ""
 
@@ -484,6 +490,8 @@ def _gather_context(context_cmd: str) -> str:
             shell=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
             stdin=subprocess.DEVNULL,
         )
@@ -499,6 +507,8 @@ def _run_shell_check(command: str, cwd: str = "", timeout: int = 60) -> tuple[in
             shell=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             cwd=cwd or None,
             stdin=subprocess.DEVNULL,
@@ -550,7 +560,7 @@ def _latest_matching_row(rows: list[dict], predicate) -> dict | None:
 def _append_markdown_row(tasks_file: str, row_text: str) -> None:
     target = pathlib.Path(tasks_file)
     target.parent.mkdir(parents=True, exist_ok=True)
-    existing = target.read_text(encoding="utf-8") if target.exists() else ""
+    existing = _read_text_file(str(target)) if target.exists() else ""
     if row_text in existing:
         return
     if existing and not existing.endswith("\n"):
@@ -628,10 +638,7 @@ def _repair_push_for_ollama(hb: dict, project: str) -> str:
 def _read_last_prefixed_line(path: str, prefix: str) -> str:
     if not path:
         return ""
-    try:
-        lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
-    except Exception:
-        return ""
+    lines = _read_text_file(path).splitlines()
     for line in reversed(lines):
         candidate = line.strip()
         if candidate.startswith(prefix):
@@ -938,6 +945,8 @@ def _call_claude(claude_bin: str, prompt: str, timeout: int) -> str:
             [claude_bin, "--dangerously-skip-permissions", "-p", prompt],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             stdin=subprocess.DEVNULL,
         )
@@ -984,6 +993,8 @@ def _call_codex(
             input=prompt,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
         )
 
@@ -1015,6 +1026,8 @@ def _call_executor_cmd(executor_cmd: str, prompt: str, timeout: int, workdir: st
             shell=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             cwd=workdir or None,
         )
@@ -1050,6 +1063,8 @@ def _run_with_ollama(hb: dict, prompt: str, context: str, now_str: str) -> str:
                 ],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=builder_timeout,
                 stdin=subprocess.DEVNULL,
             )

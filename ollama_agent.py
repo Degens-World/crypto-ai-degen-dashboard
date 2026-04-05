@@ -135,6 +135,8 @@ def _run_command(args: list[str], cwd: str | None = None, timeout: int = 120) ->
             args,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             cwd=cwd,
         )
@@ -192,6 +194,8 @@ def tool_bash(command: str) -> str:
             shell=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
         out = (result.stdout or "") + (result.stderr or "")
